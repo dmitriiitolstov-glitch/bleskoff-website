@@ -11,8 +11,13 @@ import { isCmsConfigured } from "../../lib/cms";
 			{isCmsConfigured ? (
 				<>
 					<h1>Админка готова к работе</h1>
-					<p>Откройте редактор, войдите в аккаунт Sanity и выберите нужный раздел. После публикации изменения появятся на сайте при следующей сборке.</p>
+					<p>Войдите в Sanity, откройте нужный раздел и нажмите «Publish» после изменений. Обычно сайт обновляется через несколько минут; затем обновите страницу сайта.</p>
 					<a class="admin-button" href="/studio/">Открыть редактор <span>→</span></a>
+					<ol class="admin-steps">
+						<li><strong>Цены услуг</strong><span>Услуги → выберите услугу → «Цены». Поле «Цена от» и варианты цены редактируются отдельно.</span></li>
+						<li><strong>Акции</strong><span>«Акции и привилегии» → выключите «Показывать на сайте» у ненужной карточки и опубликуйте. Если выключить все, раздел исчезнет.</span></li>
+						<li><strong>Проверка</strong><span>Нажмите «Publish», подождите завершения обновления и откройте сайт в новой вкладке. Черновик сам по себе на сайте не виден.</span></li>
+					</ol>
 				</>
 			) : (
 				<>
@@ -45,6 +50,10 @@ import { isCmsConfigured } from "../../lib/cms";
 	.admin-button--secondary:hover { background: #363636; }
 	.admin-status { display: flex; align-items: center; gap: 10px; margin-top: 28px; color: #ddd; font: 600 14px/1.4 sans-serif; }
 	.admin-status span { width: 9px; height: 9px; border-radius: 50%; background: #e5a734; box-shadow: 0 0 0 5px rgb(229 167 52 / 12%); }
+	.admin-steps { display: grid; gap: 18px; max-width: 680px; margin: 36px 0 0; padding-left: 24px; color: #aaa; }
+	.admin-steps li { padding-left: 8px; line-height: 1.45; }
+	.admin-steps strong { display: block; margin-bottom: 4px; color: #f4f1eb; }
+	.admin-steps span { display: block; }
 	.admin-features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin-top: 72px; background: #363636; border: 1px solid #363636; }
 	.admin-features div { display: grid; gap: 10px; padding: 22px; background: #181818; }
 	.admin-features b { color: #ed1c24; font: 600 11px/1 sans-serif; }

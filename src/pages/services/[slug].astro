@@ -3,7 +3,7 @@ import BeforeAfter from "../../components/BeforeAfter.astro";
 import AmoCrmForm from "../../components/AmoCrmForm.astro";
 import Header from "../../components/Header.astro";
 import ServiceCard from "../../components/ServiceCard.astro";
-import { defaultSettings, mergeServices, type Service } from "../../content/defaults";
+import { currentPromotions, defaultPrograms, defaultSettings, mergeServices, type Service } from "../../content/defaults";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { getCmsContent } from "../../lib/cms";
 
@@ -11,10 +11,12 @@ export async function getStaticPaths() {
 	const cms = await getCmsContent();
 	const services = mergeServices(cms?.services);
 	const settings = { ...defaultSettings, ...(cms?.settings ?? {}) };
+	const showPrivileges = currentPromotions(cms?.promotions, cms !== null).length > 0;
+	const showPrograms = (cms ? (cms.programs ?? []) : defaultPrograms).length > 0;
 
 	return services.map((service) => ({
 		params: { slug: service.slug },
-		props: { service, services, settings },
+		props: { service, services, settings, showPrivileges, showPrograms },
 	}));
 }
 
@@ -22,9 +24,11 @@ interface Props {
 	service: Service;
 	services: Service[];
 	settings: typeof defaultSettings & Record<string, any>;
+	showPrivileges: boolean;
+	showPrograms: boolean;
 }
 
-const { service, services, settings } = Astro.props as Props;
+const { service, services, settings, showPrivileges, showPrograms } = Astro.props as Props;
 const relatedServices = services.filter((item) => item.slug !== service.slug).slice(0, 3);
 const phoneHref = String(settings.phone).replace(/[^\d+]/g, "");
 const canonicalBase = String(settings.canonicalUrl || "https://blesk-off.ru/").replace(/\/?$/, "/");
@@ -33,6 +37,7 @@ const priceNumber = Number(service.priceFrom.replace(/\D/g, "")) || undefined;
 const beforeImage = service.beforeImage || service.afterImage || service.image;
 const afterImage = service.afterImage || service.beforeImage || service.image;
 const comparisonIsIllustration = !service.beforeImage || !service.afterImage;
+const showPricing = Boolean(service.priceLead || service.priceOptions.length);
 const telegramUrl = settings.telegramUrl || "https://t.me/bleskOFF_DS";
 
 const structuredData = [
@@ -56,11 +61,11 @@ const structuredData = [
 			{ "@type": "ListItem", position: 3, name: service.title, item: canonical },
 		],
 	},
-	{
+	...(service.faqs.length ? [{
 		"@context": "https://schema.org",
 		"@type": "FAQPage",
 		mainEntity: service.faqs.map((faq) => ({ "@type": "Question", name: faq.question, acceptedAnswer: { "@type": "Answer", text: faq.answer } })),
-	},
+	}] : []),
 ];
 ---
 
@@ -73,7 +78,7 @@ const structuredData = [
 	structuredData={structuredData}
 >
 	<div id="top"></div>
-	<Header bookingUrl={settings.bookingUrl} />
+	<Header bookingUrl={settings.bookingUrl} showPrivileges={showPrivileges} showPrograms={showPrograms} />
 
 	<main class="service-page">
 		<section class="service-hero">
@@ -85,7 +90,7 @@ const structuredData = [
 					<p class="service-hero__lead"><strong>{service.lead}</strong> {service.description}</p>
 					<div class="service-hero__facts">
 						<div><span>Стоимость</span><strong>{service.priceFrom}</strong></div>
-						<div><span>Срок</span><strong>{service.duration}</strong></div>
+						{service.duration && <div><span>Срок</span><strong>{service.duration}</strong></div>}
 					</div>
 					<a class="service-call callibri_phone" href={`tel:${phoneHref}`} aria-label="Позвонить в BleskOFF">
 						<span class="service-call__icon" aria-hidden="true">
@@ -98,7 +103,7 @@ const structuredData = [
 					</a>
 					<div class="hero-actions">
 						<a class="button" href="#contact-form">Рассчитать стоимость</a>
-						<a class="button secondary" href="#prices">Посмотреть варианты</a>
+						{showPricing && <a class="button secondary" href="#prices">Посмотреть варианты</a>}
 					</div>
 				</div>
 				<div class="service-hero__visual reveal">
@@ -108,19 +113,19 @@ const structuredData = [
 			</div>
 		</section>
 
-		<section class="service-outcomes" aria-label="Результат услуги">
+		{service.outcomes.length > 0 && <section class="service-outcomes" aria-label="Результат услуги">
 			<div class="container service-outcomes__grid">
 				{service.outcomes.map((outcome, index) => <div><span>{String(index + 1).padStart(2, "0")}</span><p>{outcome}</p></div>)}
 			</div>
-		</section>
+		</section>}
 
-		<section class="section service-pricing" id="prices">
+		{showPricing && <section class="section service-pricing" id="prices">
 			<div class="container">
 				<div class="section-heading reveal">
 					<div><p class="section-kicker">Стоимость</p><h2>Понятный ориентир до начала работ</h2></div>
-					<p>{service.priceLead} Точную сумму подтверждаем до приёмки автомобиля в работу.</p>
+					<p>{service.priceLead ? `${service.priceLead} ` : ""}Точную сумму подтверждаем до приёмки автомобиля в работу.</p>
 				</div>
-				<div class="price-options">
+				{service.priceOptions.length > 0 && <div class="price-options">
 					{service.priceOptions.map((option, index) => (
 						<article class:list={["price-option", { "is-featured": option.featured }]}>
 							<div class="price-option__head"><span>({String(index + 1).padStart(2, "0")})</span>{option.featured && <b>Популярный</b>}</div>
@@ -131,35 +136,32 @@ const structuredData = [
 							<a href="#contact-form">Уточнить стоимость <span>↓</span></a>
 						</article>
 					))}
-				</div>
+				</div>}
 				<p class="price-note">Стоимость на странице — ориентир. Итог зависит от класса автомобиля, исходного состояния и выбранного состава работ.</p>
 			</div>
-		</section>
+		</section>}
 
-		<section class="section comparison-section">
+		{!comparisonIsIllustration && <section class="section comparison-section">
 			<div class="container comparison-grid">
 				<div class="comparison-copy reveal">
 					<p class="section-kicker">До / после</p>
 					<h2>Разницу удобно увидеть в движении</h2>
-					<p>
-						Передвигайте разделитель мышью, пальцем или стрелками клавиатуры.
-						{comparisonIsIllustration && " Когда в админку будут загружены реальные парные фотографии, они автоматически появятся здесь."}
-					</p>
+					<p>Передвигайте разделитель мышью, пальцем или стрелками клавиатуры.</p>
 				</div>
 				<BeforeAfter before={beforeImage} after={afterImage} title={service.title} caption={service.comparisonCaption} illustration={comparisonIsIllustration} />
 			</div>
-		</section>
+		</section>}
 
-		<section class="section service-included">
+		{service.included.length > 0 && <section class="section service-included">
 			<div class="container included-grid">
 				<div class="reveal"><p class="section-kicker">Состав услуги</p><h2>Что входит в работу</h2><p>Состав можно скорректировать после осмотра — оставим только необходимые этапы.</p></div>
 				<ol class="included-list reveal">
 					{service.included.map((item, index) => <li><span>{String(index + 1).padStart(2, "0")}</span><strong>{item}</strong></li>)}
 				</ol>
 			</div>
-		</section>
+		</section>}
 
-		<section class="section service-process" id="process">
+		{service.process.length > 0 && <section class="section service-process" id="process">
 			<div class="container">
 				<div class="section-heading reveal">
 					<div><p class="section-kicker">Регламент</p><h2>Спокойный процесс без сюрпризов</h2></div>
@@ -169,9 +171,9 @@ const structuredData = [
 					{service.process.map((step) => <article class="process-card reveal"><span>{step.number}</span><h3>{step.title}</h3><p>{step.text}</p></article>)}
 				</div>
 			</div>
-		</section>
+		</section>}
 
-		<section class="section faq service-faq">
+		{service.faqs.length > 0 && <section class="section faq service-faq">
 			<div class="container">
 				<div class="section-heading reveal">
 					<div><p class="section-kicker">FAQ</p><h2>Важное до записи</h2></div>
@@ -181,9 +183,9 @@ const structuredData = [
 					{service.faqs.map((faq, index) => <details open={index === 0}><summary><span>{String(index + 1).padStart(2, "0")}</span><span>{faq.question}</span></summary><div class="faq-answer">{faq.answer}</div></details>)}
 				</div>
 			</div>
-		</section>
+		</section>}
 
-		<section class="section related-services">
+		{relatedServices.length > 0 && <section class="section related-services">
 			<div class="container">
 				<div class="section-heading reveal">
 					<div><p class="section-kicker">Другие услуги</p><h2>Можно собрать комплекс</h2></div>
@@ -191,7 +193,7 @@ const structuredData = [
 				</div>
 				<div class="services-grid related-services__grid">{relatedServices.map((item) => <ServiceCard {...item} />)}</div>
 			</div>
-		</section>
+		</section>}
 
 		<section class="contacts" id="contacts">
 			<div class="container">

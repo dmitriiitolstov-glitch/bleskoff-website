@@ -53,11 +53,12 @@ export const serviceType = defineType({
 				preview: { select: { title: "question", subtitle: "answer" } },
 			}],
 		}),
-		defineField({ name: "priceFrom", title: "Цена от", type: "string", group: "prices", description: "Например: от 12 000 ₽" }),
+		defineField({ name: "priceFrom", title: "Цена от", type: "string", group: "prices", description: "Введите 4700 — на сайте появится «от 4 700 ₽». Можно ввести и готовую подпись." }),
 		defineField({ name: "priceLead", title: "Пояснение к цене", type: "text", rows: 3, group: "prices" }),
 		defineField({
 			name: "priceOptions",
 			title: "Варианты и комплексы",
+			description: "Пустой список не показывается на сайте. Каждый вариант с ценой задаётся здесь отдельно.",
 			type: "array",
 			group: "prices",
 			of: [{

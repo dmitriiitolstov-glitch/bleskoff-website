@@ -1,11 +1,14 @@
 ---
 import Header from "../components/Header.astro";
-import { defaultSettings } from "../content/defaults";
+import { currentPromotions, defaultPrograms, defaultSettings, mergeServices } from "../content/defaults";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { getCmsContent } from "../lib/cms";
 
 const cms = await getCmsContent();
 const settings = { ...defaultSettings, ...(cms?.settings ?? {}) };
+const showPrivileges = currentPromotions(cms?.promotions, cms !== null).length > 0;
+const showServices = mergeServices(cms?.services).length > 0;
+const showPrograms = (cms ? (cms.programs ?? []) : defaultPrograms).length > 0;
 const phoneHref = String(settings.phone).replace(/[^\d+]/g, "");
 const telegramUrl = settings.telegramUrl || "https://t.me/bleskOFF_DS";
 ---
@@ -16,7 +19,7 @@ const telegramUrl = settings.telegramUrl || "https://t.me/bleskOFF_DS";
 	canonical="/thanks/"
 	noindex={true}
 >
-	<Header bookingUrl={settings.bookingUrl} />
+	<Header bookingUrl={settings.bookingUrl} showServices={showServices} showPrivileges={showPrivileges} showPrograms={showPrograms} />
 
 	<main class="thanks-page">
 		<section class="thanks-hero">

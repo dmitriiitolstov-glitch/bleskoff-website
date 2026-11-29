@@ -36,7 +36,6 @@ export const promotionType = defineType({
 			] }],
 		}),
 		defineField({ name: "ctaText", title: "Текст кнопки", type: "string", initialValue: "Записаться" }),
-		defineField({ name: "whatsappMessage", title: "Сообщение для WhatsApp", type: "text", rows: 2 }),
 	],
 	preview: { select: { title: "title", subtitle: "value" } },
 });

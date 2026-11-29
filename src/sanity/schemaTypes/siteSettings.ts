@@ -17,7 +17,6 @@ export const siteSettingsType = defineType({
 		defineField({ name: "ogImage", title: "Изображение для мессенджеров и соцсетей", type: "image", options: { hotspot: true }, group: "seo" }),
 		defineField({ name: "noIndex", title: "Скрыть сайт от поисковиков", type: "boolean", initialValue: false, group: "seo" }),
 		defineField({ name: "phone", title: "Телефон", type: "string", group: "contacts", validation: (rule) => rule.required() }),
-		defineField({ name: "whatsapp", title: "WhatsApp без пробелов и плюса", type: "string", group: "contacts", validation: (rule) => rule.required() }),
 		defineField({ name: "email", title: "Почта", type: "string", group: "contacts", validation: (rule) => rule.email() }),
 		defineField({ name: "address", title: "Адрес", type: "string", group: "contacts", validation: (rule) => rule.required() }),
 		defineField({ name: "workingHours", title: "Режим работы", type: "string", group: "contacts" }),

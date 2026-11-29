@@ -1,9 +1,12 @@
 ---
 interface Props {
 	bookingUrl?: string;
+	showPrivileges?: boolean;
+	showServices?: boolean;
+	showPrograms?: boolean;
 }
 
-const { bookingUrl = "https://online.rocketwash.me/?id=107920" } = Astro.props;
+const { bookingUrl = "https://online.rocketwash.me/?id=107920", showPrivileges = true, showServices = true, showPrograms = true } = Astro.props;
 const homePrefix = Astro.url.pathname === "/" ? "" : "/";
 ---
 
@@ -19,9 +22,9 @@ const homePrefix = Astro.url.pathname === "/" ? "" : "/";
 		</button>
 
 		<nav class="site-nav" id="site-nav" aria-label="Основная навигация">
-			<a href={`${homePrefix}#services`}>Услуги</a>
-			<a href={`${homePrefix}#privileges`}>Привилегии</a>
-			<a href={`${homePrefix}#programs`}>Программы</a>
+			{showServices && <a href={`${homePrefix}#services`}>Услуги</a>}
+			{showPrivileges && <a href={`${homePrefix}#privileges`}>Привилегии</a>}
+			{showPrograms && <a href={`${homePrefix}#programs`}>Программы</a>}
 			<a href={`${homePrefix}#cases`}>Работы</a>
 			<a href={`${homePrefix}#process`}>Процесс</a>
 			<a href={`${homePrefix}#contacts`}>Контакты</a>

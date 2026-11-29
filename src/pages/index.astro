@@ -4,16 +4,16 @@ import AmoCrmForm from "../components/AmoCrmForm.astro";
 import Header from "../components/Header.astro";
 import PromotionCard from "../components/PromotionCard.astro";
 import ServiceCard from "../components/ServiceCard.astro";
-import { defaultFaqs, defaultHomepage, defaultPrograms, defaultPromotions, defaultSettings, mergeServices } from "../content/defaults";
+import { currentPromotions, defaultFaqs, defaultHomepage, defaultPrograms, defaultSettings, mergeServices } from "../content/defaults";
 import { getCmsContent } from "../lib/cms";
 
 const cms = await getCmsContent();
 const settings = { ...defaultSettings, ...(cms?.settings ?? {}) };
 const homepage = { ...defaultHomepage, ...(cms?.homepage ?? {}) };
 const services = mergeServices(cms?.services);
-const promotions = cms?.promotions?.length ? cms.promotions : defaultPromotions;
-const programs = cms?.programs?.length ? cms.programs : defaultPrograms;
-const faqs = cms?.faqs?.length ? cms.faqs : defaultFaqs;
+const promotions = currentPromotions(cms?.promotions, cms !== null);
+const programs = cms ? (cms.programs ?? []) : defaultPrograms;
+const faqs = cms ? (cms.faqs ?? []) : defaultFaqs;
 const phoneHref = String(settings.phone).replace(/[^\d+]/g, "");
 const telegramUrl = settings.telegramUrl || "https://t.me/bleskOFF_DS";
 const featuredPromotion = promotions.find((promotion) => promotion.layout === "first" && promotion.validUntil);
@@ -27,6 +27,9 @@ const heroSlides = [
 	{ src: "/images/hero/hero-mercedes.jpg", alt: "Красный Mercedes после детейлинга", width: 1136, height: 2000, position: "58% center" },
 	{ src: "/images/hero/hero-wash.jpg?v=2", alt: "Автомобиль на бережной мойке в BleskOFF", width: 1125, height: 1500, position: "40% center" },
 ];
+if (cms?.homepage?.image) {
+	heroSlides[0] = { ...heroSlides[0], src: cms.homepage.image };
+}
 
 const canonicalUrl = settings.canonicalUrl || "https://blesk-off.ru/";
 const absoluteOgImage = new URL(settings.ogImage || "/images/gallery-1.jpg", canonicalUrl).toString();
@@ -74,7 +77,7 @@ const process = [
 	structuredData={structuredData}
 >
 	<div id="top"></div>
-	<Header bookingUrl={settings.bookingUrl} />
+	<Header bookingUrl={settings.bookingUrl} showServices={services.length > 0} showPrivileges={promotions.length > 0} showPrograms={programs.length > 0} />
 
 	<main>
 		<section class="hero">
@@ -85,7 +88,7 @@ const process = [
 					<p class="hero-lead">{homepage.lead}</p>
 					<div class="hero-actions">
 						<a class="button" href="#contact-form">{homepage.primaryCtaLabel}</a>
-						<a class="button secondary" href="#services">Посмотреть услуги</a>
+						{services.length > 0 && <a class="button secondary" href="#services">Посмотреть услуги</a>}
 					</div>
 					{featuredPromotion && (
 						<a class="hero-promo" href="#privileges" data-promo-expiry={`${featuredPromotion.validUntil}T23:59:59+03:00`}>
@@ -146,7 +149,7 @@ const process = [
 			</div>
 		</section>
 
-		<section class="section" id="services">
+		{services.length > 0 && <section class="section" id="services">
 			<div class="container">
 				<div class="section-heading reveal">
 					<div><p class="section-kicker">Услуги</p><h2>Решение под состояние автомобиля</h2></div>
@@ -157,22 +160,24 @@ const process = [
 					{services.map((service) => <ServiceCard {...service} />)}
 				</div>
 			</div>
-		</section>
+		</section>}
 
-		<section class="section privileges" id="privileges" data-privileges>
+		{promotions.length > 0 && <section class="section privileges" id="privileges" data-privileges>
 			<div class="container">
 				<div class="section-heading reveal">
 					<div><p class="section-kicker">Привилегии BleskOFF</p><h2>Выгодные условия без мелкого шрифта</h2></div>
-					<p>Выберите подходящее предложение и сообщите о нём при записи. Временные акции действуют до 1 августа 2026 года включительно.</p>
+					<p>{promotions.some((promotion) => !promotion.permanent && promotion.validUntil)
+						? "Выберите подходящее предложение и уточните срок его действия при записи."
+						: "Постоянные программы для гостей, которые доверяют BleskOFF уход за одним или несколькими автомобилями."}</p>
 				</div>
 
 				<div class="privileges-grid">
 					{promotions.map((promotion) => <PromotionCard {...promotion} />)}
 				</div>
 			</div>
-		</section>
+		</section>}
 
-		<section class="section programs" id="programs">
+		{programs.length > 0 && <section class="section programs" id="programs">
 			<div class="container">
 				<div class="section-heading reveal">
 					<div><p class="section-kicker">Готовые сценарии</p><h2>Понятный набор работ под вашу цель</h2></div>
@@ -201,7 +206,7 @@ const process = [
 					</div>
 				</div>
 			</div>
-		</section>
+		</section>}
 
 		<section class="section" id="cases">
 			<div class="container">
@@ -231,7 +236,7 @@ const process = [
 			</div>
 		</section>
 
-		<section class="section faq" id="faq">
+		{faqs.length > 0 && <section class="section faq" id="faq">
 			<div class="container">
 				<div class="section-heading reveal">
 					<div><p class="section-kicker">FAQ</p><h2>Отвечаем до начала работ</h2></div>
@@ -247,7 +252,7 @@ const process = [
 					))}
 				</div>
 			</div>
-		</section>
+		</section>}
 
 		<section class="contacts" id="contacts">
 			<div class="container">
@@ -337,7 +342,10 @@ const process = [
 		});
 
 		const privileges = document.querySelector<HTMLElement>("[data-privileges]");
-		if (privileges && !privileges.querySelector(".privilege-card[data-promo-expiry]")) {
+		if (privileges && !privileges.querySelector(".privilege-card")) {
+			privileges.remove();
+			document.querySelectorAll('a[href$="#privileges"]').forEach((link) => link.remove());
+		} else if (privileges && !privileges.querySelector(".privilege-card[data-promo-expiry]")) {
 			privileges.classList.add("is-evergreen");
 			const description = privileges.querySelector<HTMLElement>(".section-heading > p");
 			if (description) description.textContent = "Постоянные программы для гостей, которые доверяют BleskOFF уход за одним или несколькими автомобилями.";
