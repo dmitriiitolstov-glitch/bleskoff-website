@@ -9,10 +9,9 @@ export const homepageType = defineType({
 		defineField({ name: "title", title: "Основной заголовок", type: "string", validation: (rule) => rule.required() }),
 		defineField({ name: "accent", title: "Красная строка заголовка", type: "string", validation: (rule) => rule.required() }),
 		defineField({ name: "lead", title: "Описание", type: "text", rows: 3, validation: (rule) => rule.required() }),
-		defineField({ name: "image", title: "Фотография", type: "image", options: { hotspot: true } }),
+		defineField({ name: "image", title: "Первое фото слайдера", type: "image", description: "Если загрузить фото, оно заменит первое фото на главной странице.", options: { hotspot: true } }),
 		defineField({ name: "imagePath", title: "Резервное изображение", type: "string", readOnly: true, hidden: true }),
 		defineField({ name: "primaryCtaLabel", title: "Текст основной кнопки", type: "string" }),
-		defineField({ name: "primaryCtaUrl", title: "Ссылка основной кнопки", type: "url" }),
 	],
 	preview: { prepare: () => ({ title: "Первый экран" }) },
 });

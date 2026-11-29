@@ -26,6 +26,8 @@ export type Service = {
 	seoDescription: string;
 };
 
+export type CmsService = Pick<Service, "title"> & Partial<Service>;
+
 export type Program = {
 	id: string;
 	number: string;
@@ -44,7 +46,7 @@ export type Promotion = {
 	validUntil?: string;
 	details?: { label: string; value: string }[];
 	ctaText: string;
-	whatsappMessage: string;
+	whatsappMessage?: string;
 };
 
 export type Faq = { question: string; answer: string };
@@ -77,7 +79,6 @@ export const defaultHomepage = {
 	lead: "Бережно восстанавливаем и защищаем автомобиль. Объясняем каждый этап, фиксируем стоимость и отвечаем за результат.",
 	image: "/images/gallery-1.jpg",
 	primaryCtaLabel: "Рассчитать стоимость",
-	primaryCtaUrl: "https://t.me/bleskOFF_DS",
 };
 
 const defaultServiceProcess = [
@@ -236,8 +237,18 @@ export const defaultServices: Service[] = [
 	},
 ];
 
-export function mergeServices(cmsServices?: Service[]): Service[] {
-	if (!cmsServices?.length) return defaultServices;
+export function displayPriceFrom(value?: string): string {
+	const price = value?.trim();
+	if (!price) return "По запросу";
+	if (/^\d[\d\s\u00a0\u202f]*$/.test(price)) {
+		const amount = Number(price.replace(/\D/g, ""));
+		return `от ${new Intl.NumberFormat("ru-RU").format(amount)} ₽`;
+	}
+	return price;
+}
+
+export function mergeServices(cmsServices?: CmsService[]): Service[] {
+	if (cmsServices === undefined) return defaultServices;
 
 	const defaultsBySlug = new Map(defaultServices.map((service) => [service.slug, service]));
 	const defaultsByTitle = new Map(defaultServices.map((service) => [service.title, service]));
@@ -246,7 +257,7 @@ export function mergeServices(cmsServices?: Service[]): Service[] {
 		const slug = service.slug || service.title.toLocaleLowerCase("ru-RU").replace(/[^a-z0-9а-яё]+/gi, "-").replace(/^-|-$/g, "");
 		const fallback = defaultsBySlug.get(slug) ?? defaultsByTitle.get(service.title) ?? defaultServices[0];
 		const populatedCmsFields = Object.fromEntries(
-			Object.entries(service).filter(([, value]) => value !== null && value !== undefined && value !== ""),
+			Object.entries(service).filter(([, value]) => value !== null && value !== undefined),
 		) as Partial<Service>;
 
 		return {
@@ -254,11 +265,17 @@ export function mergeServices(cmsServices?: Service[]): Service[] {
 			...populatedCmsFields,
 			slug,
 			image: service.image || fallback.image,
-			outcomes: service.outcomes?.length ? service.outcomes : fallback.outcomes,
-			included: service.included?.length ? service.included : fallback.included,
-			priceOptions: service.priceOptions?.length ? service.priceOptions : fallback.priceOptions,
-			process: service.process?.length ? service.process : fallback.process,
-			faqs: service.faqs?.length ? service.faqs : fallback.faqs,
+			priceFrom: displayPriceFrom(service.priceFrom),
+			priceLead: service.priceLead || "",
+			duration: service.duration || "",
+			comparisonCaption: service.comparisonCaption || "",
+			outcomes: service.outcomes ?? [],
+			included: service.included ?? [],
+			priceOptions: service.priceOptions ?? [],
+			process: service.process ?? [],
+			faqs: service.faqs ?? [],
+			seoTitle: service.seoTitle || `${service.title} в Санкт-Петербурге — BleskOFF`,
+			seoDescription: service.seoDescription || `${service.description || fallback.description} Стоимость ${displayPriceFrom(service.priceFrom).toLocaleLowerCase("ru-RU")}.`,
 		};
 	});
 }
@@ -276,6 +293,13 @@ export const defaultPromotions: Promotion[] = [
 	{ layout: "fleet", label: "Постоянная программа", title: "Личный автопарк", description: "Привезите автомобили семьи или компании в один день.", permanent: true, details: [{ label: "2 автомобиля", value: "−15%" }, { label: "3 автомобиля", value: "−20%" }], ctaText: "Уточнить условия", whatsappMessage: "Здравствуйте! Хочу узнать условия программы «Личный автопарк»" },
 	{ layout: "cashback", label: "Для постоянных гостей", value: "5%", title: "Кэшбэк", description: "Возвращаем часть стоимости услуг для следующих визитов.", permanent: true, ctaText: "Уточнить условия", whatsappMessage: "Здравствуйте! Хочу узнать условия кэшбэка BleskOFF" },
 ];
+
+export function currentPromotions(cmsPromotions: Promotion[] | undefined, cmsAvailable: boolean, now = new Date()): Promotion[] {
+	const promotions = cmsAvailable ? (cmsPromotions ?? []) : defaultPromotions;
+	return promotions.filter(({ permanent, validUntil }) =>
+		permanent || !validUntil || new Date(`${validUntil}T23:59:59+03:00`).getTime() >= now.getTime(),
+	);
+}
 
 export const defaultFaqs: Faq[] = [
 	{ question: "Цена изменится в процессе?", answer: "Нет, состав работ и стоимость согласовываем до начала. Если обнаружится скрытая проблема, сначала покажем её и предложим варианты — решение всегда остаётся за вами." },
